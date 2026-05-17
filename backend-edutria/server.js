@@ -11,21 +11,31 @@ mongoose.connect('mongodb://localhost:27017/edutria')
   .then(() => console.log('✅ Conectado a MongoDB'))
   .catch(err => console.error('❌ Error de conexión:', err));
 
-// Modelo de Usuario
-const Usuario = mongoose.model('Usuario', {
-    nombre: String,
-    email: String,
-    clave: String
+// 1. Definir el Esquema
+const usuarioSchema = new mongoose.Schema({
+  nombre: String,
+  apellido: String,
+  dia: Number,
+  mes: String,
+  anio: Number,
+  genero: String,
+  email: { type: String, unique: true },
+  clave: String
 });
+
+// 2. CREAR EL MODELO (Esta es la línea que te faltaba)
+const Usuario = mongoose.model('Usuario', usuarioSchema);
 
 // RUTA: Registro
 app.post('/api/registrar', async (req, res) => {
     try {
+        // Ahora 'Usuario' ya existe y puede recibir req.body completo
         const nuevoUsuario = new Usuario(req.body);
         await nuevoUsuario.save();
-        res.status(201).send({ mensaje: 'Usuario creado' });
+        res.status(201).send({ mensaje: 'Usuario creado con éxito' });
     } catch (error) {
-        res.status(400).send({ error: 'Error al registrar' });
+        console.error(error);
+        res.status(400).send({ error: 'Error al registrar: El email ya existe o faltan datos' });
     }
 });
 
@@ -35,7 +45,11 @@ app.post('/api/login', async (req, res) => {
     try {
         const usuario = await Usuario.findOne({ email, clave });
         if (usuario) {
-            res.status(200).send({ nombre: usuario.nombre });
+            // Enviamos también el apellido para un saludo más completo
+            res.status(200).send({ 
+              nombre: usuario.nombre,
+              apellido: usuario.apellido 
+            });
         } else {
             res.status(401).send({ error: 'Credenciales inválidas' });
         }
